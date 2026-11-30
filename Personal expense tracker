@@ -1,0 +1,89 @@
+import csv
+import os
+from collections import defaultdict
+
+FILENAME = "expenses.csv"
+
+# Create CSV file with header if not exists
+if not os.path.exists(FILENAME):
+    with open(FILENAME, 'w', newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow(['Date', 'Category', 'Description', 'Amount'])
+
+def add_expense():
+    date = input("Enter Date (YYYY-MM-DD): ")
+    category = input("Enter Category (Food/Travel/Shopping/Other): ")
+    description = input("Enter Description: ")
+    try:
+        amount = float(input("Enter Amount: "))
+    except ValueError:
+        print("Please enter a valid amount!")
+        return
+
+    with open(FILENAME, 'a', newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow([date, category, description, amount])
+    print("Expense Added Successfully!")
+
+def view_expenses():
+    print("\n--- All Expenses ---")
+    try:
+        with open(FILENAME, 'r') as file:
+            reader = csv.DictReader(file)
+            total = 0
+            for row in reader:
+                print(f"{row['Date']} | {row['Category']} | {row['Description']} | ₹{row['Amount']}")
+                total += float(row['Amount'])
+            print(f"\nTotal Expenses: ₹{total}")
+    except FileNotFoundError:
+        print("No expenses found yet!")
+
+def filter_expenses():
+    category = input("Enter Category to Filter: ")
+    print(f"\n--- Expenses in {category} ---")
+    found = False
+    with open(FILENAME, 'r') as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            if row['Category'].lower() == category.lower():
+                print(f"{row['Date']} | {row['Description']} | ₹{row['Amount']}")
+                found = True
+    if not found:
+        print("No expenses found in this category!")
+
+def category_summary():
+    print("\n--- Category Summary ---")
+    summary = defaultdict(float)
+    with open(FILENAME, 'r') as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            summary[row['Category']] += float(row['Amount'])
+
+    for category, total in summary.items():
+        print(f"{category} : ₹{total}")
+    print(f"\nGrand Total: ₹{sum(summary.values())}")
+
+# Main Menu
+while True:
+    print("\n=== PERSONAL EXPENSE TRACKER ===")
+    print("1. Add Expense")
+    print("2. View All Expenses")
+    print("3. Filter by Category")
+    print("4. Category Summary")
+    print("5. Exit")
+
+    choice = input("Enter your choice (1-5): ")
+
+    if choice == '1':
+        add_expense()
+    elif choice == '2':
+        view_expenses()
+    elif choice == '3':
+        filter_expenses()
+    elif choice == '4':
+        category_summary()
+    elif choice == '5':
+        print("Thank you! Exiting...")
+        break
+    else:
+        print("Invalid choice! Try again.")
