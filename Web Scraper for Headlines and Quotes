@@ -1,0 +1,62 @@
+import requests
+from bs4 import BeautifulSoup
+import json
+
+# --- 1. TECH HEADLINES (Hacker News) ---
+def get_tech_headlines():
+    url = "https://news.ycombinator.com/"
+    headers = {"User-Agent": "Mozilla/5.0"}
+    
+    # HTTP requests handling
+    response = requests.get(url, headers=headers, timeout=10)
+    print(f"Headlines Status Code: {response.status_code}")
+
+    # HTML tag inspection & extraction
+    soup = BeautifulSoup(response.text, "html.parser")
+    headlines = []
+    
+    for tag in soup.select(".titleline > a"):
+        headlines.append(tag.get_text(strip=True))
+    
+    return headlines[:20]  # Top 20
+
+# --- 2. QUOTES ---
+def get_quotes():
+    url = "https://quotes.toscrape.com/"
+    response = requests.get(url, timeout=10)
+    print(f"Quotes Status Code: {response.status_code}")
+
+    soup = BeautifulSoup(response.text, "html.parser")
+    quotes = []
+
+    for div in soup.select(".quote"):
+        text = div.select_one(".text").get_text(strip=True)
+        author = div.select_one(".author").get_text(strip=True)
+        tags = [t.get_text() for t in div.select(".tag")]
+        quotes.append({"quote": text, "author": author, "tags": tags})
+    
+    return quotes
+
+# --- 3. MAIN ---
+headlines = get_tech_headlines()
+quotes = get_quotes()
+
+# Data formatting into clean JSON
+data = {
+    "tech_headlines": headlines,
+    "quotes": quotes
+}
+
+with open("output.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=4, ensure_ascii=False)
+
+# Clean Text file also
+with open("output.txt", "w", encoding="utf-8") as f:
+    f.write("=== TECH HEADLINES ===\n")
+    for i, h in enumerate(headlines, 1):
+        f.write(f"{i}. {h}\n")
+    f.write("\n=== QUOTES ===\n")
+    for q in quotes:
+        f.write(f"{q['quote']} - {q['author']}\n")
+
+print("Done! output.json and output.txt created ")
