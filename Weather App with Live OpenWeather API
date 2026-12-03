@@ -1,0 +1,79 @@
+import requests
+import tkinter as tk
+from tkinter import messagebox
+
+API_KEY = "YOUR_API_KEY"  # Paste your OpenWeather API key here
+
+# --- REST API Integration + JSON Parsing ---
+def get_weather(city):
+    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={API_KEY}&units=metric"
+    
+    response = requests.get(url, timeout=10)
+    data = response.json()  # JSON response parsing
+    
+    if response.status_code != 200:
+        return None, data.get("message", "City not found")
+    
+    weather = {
+        "city": data["name"],
+        "country": data["sys"]["country"],
+        "temp": data["main"]["temp"],
+        "feels_like": data["main"]["feels_like"],
+        "humidity": data["main"]["humidity"],
+        "pressure": data["main"]["pressure"],
+        "description": data["weather"][0]["description"].title(),
+        "wind": data["wind"]["speed"]
+    }
+    return weather, None
+
+# --- CLI Version (for terminal) ---
+def cli_mode():
+    city = input("Enter city name: ")
+    weather, error = get_weather(city)
+    if error:
+        print(f"Error: {error}")
+    else:
+        print(f"\n--- Weather in {weather['city']}, {weather['country']} ---")
+        print(f"Temperature: {weather['temp']}°C (Feels like {weather['feels_like']}°C)")
+        print(f"Condition: {weather['description']}")
+        print(f"Humidity: {weather['humidity']}%")
+        print(f"Wind Speed: {weather['wind']} m/s")
+        print(f"Pressure: {weather['pressure']} hPa")
+
+# --- Tkinter GUI Version ---
+def gui_mode():
+    def search():
+        city = entry.get()
+        if not city:
+            messagebox.showwarning("Input", "Please enter a city name")
+            return
+        
+        weather, error = get_weather(city)
+        if error:
+            result_label.config(text=f"Error: {error}")
+        else:
+            result_label.config(
+                text=f"{weather['city']}, {weather['country']}\n\n"
+                     f" Temperature: {weather['temp']}°C\n"
+                     f" Feels Like: {weather['feels_like']}°C\n"
+                     f" Condition: {weather['description']}\n"
+                     f" Humidity: {weather['humidity']}%\n"
+                     f" Wind: {weather['wind']} m/s\n"
+                     f" Pressure: {weather['pressure']} hPa",
+                justify="left"
+            )
+
+    root = tk.Tk()
+    root.title("Weather App - Live OpenWeather API")
+    root.geometry("400x350")
+
+    tk.Label(root, text="Weather App", font=("Arial", 18, "bold")).pack(pady=10)
+    tk.Label(root, text="Enter City Name:").pack()
+
+    entry = tk.Entry(root, font=("Arial", 12), width=30)
+    entry.pack(pady=5)
+    entry.insert(0, "Varanasi")
+
+    tk.Button(root, text="Get Weather", command=search, bg="#1e90ff", fg="white", font=("Arial", 11)).pack(pady=10)
+    result_label = tk.Label(root, text="", font=("Arial", 12))
+   
